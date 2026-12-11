@@ -9,6 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - Added `esp32s3_n16r8` hardware profile (`include/boards/board_esp32s3_n16r8.h`, `BOARD_MODEL_NAME = "ESP32-S3-N16R8"`) for ESP32-S3-DevKitC-1 N16R8 (16MB Flash / 8MB Octal PSRAM) in `platformio.ini`, `board_registry.h`, `tests/test_serial_protocol.py`, and `README.md`.
+- Added `docs/pinouts/` with renamed PNG pinout diagrams for all supported ESP32 boards, TMC2209 V2.0 driver, STEP/DIR expansion board, and NEMA 17 motor, plus `docs/pinouts/README.md`.
 
 ## [0.1.0] - 2026-12-11
 

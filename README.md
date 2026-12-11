@@ -8,6 +8,8 @@ Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori s
 
 ```text
 StarDrive/
+├── docs/
+│   └── pinouts/                       # Immagini pinout board, TMC2209, basetta e NEMA 17 + README
 ├── include/
 │   ├── boards/
 │   │   ├── board_registry.h           # Selettore profilo hardware via macro -DBOARD_PROFILE_*
@@ -34,6 +36,8 @@ StarDrive/
 ---
 
 ## Pinout Hardware Supportati
+
+> Tutte le immagini di riferimento dei pinout (ESP32, TMC2209 V2.0, basetta STEP/DIR e motore NEMA 17) sono raccolte nella cartella [**`docs/pinouts/`**](./docs/pinouts/README.md).
 
 ### 1. `esp32_devkit_v1` — ESP32 DevKit V1 (30 pin, CP2102)
 Environment PlatformIO: `[env:esp32_devkit_v1]` (`board = esp32dev`)
