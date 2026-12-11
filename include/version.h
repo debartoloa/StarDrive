@@ -1,7 +1,7 @@
 #pragma once
 
 #ifndef FW_VERSION_STR
-#define FW_VERSION_STR "0.1.0"
+#define FW_VERSION_STR "0.1.1"
 #endif
 
 static constexpr const char* FW_VERSION = FW_VERSION_STR;

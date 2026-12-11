@@ -4,8 +4,10 @@
     #include "board_esp32_devkit_v1.h"
 #elif defined(BOARD_PROFILE_C3_SUPERMINI)
     #include "board_esp32c3_supermini.h"
+#elif defined(BOARD_PROFILE_ESP32S3_N16R8)
+    #include "board_esp32s3_n16r8.h"
 #else
-    #error "No board profile defined! Pass -DBOARD_PROFILE_ESP32_DEVKIT_V1 or -DBOARD_PROFILE_C3_SUPERMINI in platformio.ini."
+    #error "No board profile defined! Pass -DBOARD_PROFILE_ESP32_DEVKIT_V1, -DBOARD_PROFILE_C3_SUPERMINI, or -DBOARD_PROFILE_ESP32S3_N16R8 in platformio.ini."
 #endif
 
 // Compile-time validation of required board profile definitions

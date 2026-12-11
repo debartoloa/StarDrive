@@ -12,7 +12,8 @@ StarDrive/
 │   ├── boards/
 │   │   ├── board_registry.h           # Selettore profilo hardware via macro -DBOARD_PROFILE_*
 │   │   ├── board_esp32_devkit_v1.h    # Profilo ESP32 DevKit V1 (30 pin, CP2102)
-│   │   └── board_esp32c3_supermini.h  # Profilo Nologo ESP32-C3 Super Mini (USB CDC)
+│   │   ├── board_esp32c3_supermini.h  # Profilo Nologo ESP32-C3 Super Mini (USB CDC)
+│   │   └── board_esp32s3_n16r8.h      # Profilo ESP32-S3-DevKitC-1 N16R8 (16MB Flash / 8MB PSRAM)
 │   └── version.h                      # Versione firmware (0.1.0) e firma binaria FW_VER=0.1.0
 ├── src/
 │   ├── config/                        # ConfigStore NVS ("stardrive") + calcolo steps/deg
@@ -58,6 +59,20 @@ Environment PlatformIO: `[env:esp32c3_supermini]` (`board = esp32-c3-devkitm-1`)
 | `PIN_EN_COMMON` | **GPIO 10** | Enable comune TMC2209 (attivo LOW, `HIGH` al boot) |
 | `PIN_STATUS_LED` | **GPIO 8** | LED di stato onboard (attivo LOW) |
 
+### 3. `esp32s3_n16r8` — ESP32-S3-DevKitC-1 N16R8 (Dual USB-C)
+Environment PlatformIO: `[env:esp32s3_n16r8]` (`board = esp32-s3-devkitc-1`, `16MB Flash / 8MB OPI PSRAM`)
+
+> **Nota porte USB-C:** Questa scheda ha due connettori USB-C: **UART** (bridge seriale) e **USB** (OTG nativo). L'environment `esp32s3_n16r8` usa la porta **UART** per il collegamento NDJSON a `115200` baud e per il flash diretto senza ri-enumerazione CDC.
+
+| Segnale | GPIO | Funzione |
+| :--- | :---: | :--- |
+| `PIN_STEP_AZ` | **GPIO 4** | Impulsi STEP asse Azimuth |
+| `PIN_DIR_AZ` | **GPIO 5** | Direzione DIR asse Azimuth |
+| `PIN_STEP_ALT` | **GPIO 6** | Impulsi STEP asse Altitudine |
+| `PIN_DIR_ALT` | **GPIO 7** | Direzione DIR asse Altitudine |
+| `PIN_EN_COMMON` | **GPIO 15** | Enable comune TMC2209 (attivo LOW, `HIGH` al boot) |
+| `PIN_STATUS_LED` | **GPIO 38** | Pin LED RGB onboard (WS2812) |
+
 ---
 
 ## Schema di Collegamento TMC2209 (Motori 5V)
@@ -94,9 +109,13 @@ pio run -d StarDrive -e esp32_devkit_v1
 # Compilazione ESP32-C3 Super Mini
 pio run -d StarDrive -e esp32c3_supermini
 
+# Compilazione ESP32-S3-DevKitC-1 N16R8
+pio run -d StarDrive -e esp32s3_n16r8
+
 # Upload su scheda collegata
 pio run -d StarDrive -e esp32_devkit_v1 -t upload
 pio run -d StarDrive -e esp32c3_supermini -t upload
+pio run -d StarDrive -e esp32s3_n16r8 -t upload
 ```
 
 ---
