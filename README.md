@@ -1,0 +1,145 @@
+# StarDrive (`v0.1.0`)
+
+Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori stepper NEMA 17 (200 step/giro)** tramite **2 driver TMC2209** su basette di espansione STEP/DIR (alimentazione motori 5V), collegato via USB seriale NDJSON (`115200` baud) a **StarFinder** (Raspberry Pi).
+
+---
+
+## Architettura e Struttura del Progetto
+
+```text
+StarDrive/
+├── include/
+│   ├── boards/
+│   │   ├── board_registry.h           # Selettore profilo hardware via macro -DBOARD_PROFILE_*
+│   │   ├── board_esp32_devkit_v1.h    # Profilo ESP32 DevKit V1 (30 pin, CP2102)
+│   │   └── board_esp32c3_supermini.h  # Profilo Nologo ESP32-C3 Super Mini (USB CDC)
+│   └── version.h                      # Versione firmware (0.1.0) e firma binaria FW_VER=0.1.0
+├── src/
+│   ├── config/                        # ConfigStore NVS ("stardrive") + calcolo steps/deg
+│   ├── fsm/                           # Macchina a Stati Finiti (BOOT, IDLE, MOVING, SETTLING, TRACKING, STOPPING, ERROR)
+│   ├── motion/                        # MotionController basato su FastAccelStepper
+│   ├── ota/                           # OtaManager (messa in sicurezza attuatori + predisposizione OTA)
+│   ├── protocol/                      # CommandProcessor NDJSON (ArduinoJson v7)
+│   ├── transport/                     # CommandTransport astratto, UsbSerialTransport, stub WifiTransport.h
+│   └── main.cpp                       # Setup sicuro (EN=HIGH al boot) e loop principale
+├── tests/
+│   └── test_serial_protocol.py        # Test CLI (simulatore mock + porta seriale reale)
+├── platformio.ini                     # Ambienti multi-board + partizioni Dual-OTA (min_spiffs.csv)
+├── CHANGELOG.md
+├── README.md
+└── .gitignore
+```
+
+---
+
+## Pinout Hardware Supportati
+
+### 1. `esp32_devkit_v1` — ESP32 DevKit V1 (30 pin, CP2102)
+Environment PlatformIO: `[env:esp32_devkit_v1]` (`board = esp32dev`)
+
+| Segnale | GPIO | Funzione |
+| :--- | :---: | :--- |
+| `PIN_STEP_AZ` | **GPIO 25** | Impulsi STEP asse Azimuth |
+| `PIN_DIR_AZ` | **GPIO 33** | Direzione DIR asse Azimuth |
+| `PIN_STEP_ALT` | **GPIO 26** | Impulsi STEP asse Altitudine |
+| `PIN_DIR_ALT` | **GPIO 27** | Direzione DIR asse Altitudine |
+| `PIN_EN_COMMON` | **GPIO 32** | Enable comune TMC2209 (attivo LOW, `HIGH` al boot) |
+| `PIN_STATUS_LED` | **GPIO 2** | LED di stato onboard (attivo HIGH) |
+
+### 2. `esp32c3_supermini` — Nologo ESP32-C3 Super Mini (USB CDC)
+Environment PlatformIO: `[env:esp32c3_supermini]` (`board = esp32-c3-devkitm-1`)
+
+| Segnale | GPIO | Funzione |
+| :--- | :---: | :--- |
+| `PIN_STEP_AZ` | **GPIO 4** | Impulsi STEP asse Azimuth |
+| `PIN_DIR_AZ` | **GPIO 5** | Direzione DIR asse Azimuth |
+| `PIN_STEP_ALT` | **GPIO 6** | Impulsi STEP asse Altitudine |
+| `PIN_DIR_ALT` | **GPIO 7** | Direzione DIR asse Altitudine |
+| `PIN_EN_COMMON` | **GPIO 10** | Enable comune TMC2209 (attivo LOW, `HIGH` al boot) |
+| `PIN_STATUS_LED` | **GPIO 8** | LED di stato onboard (attivo LOW) |
+
+---
+
+## Schema di Collegamento TMC2209 (Motori 5V)
+
+```text
+  Alimentatore 5V ──┬──► VMOT + GND (Basette TMC2209 AZ e ALT)
+                    └──► Massa comune (GND) collegata a GND dell'ESP32
+
+  ESP32 3.3V ───────────► VIO (logica 3.3V su entrambi i TMC2209)
+  ESP32 GND  ───────────► GND (logica su entrambi i TMC2209)
+
+  ESP32 PIN_EN_COMMON ──┬──► EN (TMC2209 AZ)
+                        └──► EN (TMC2209 ALT)
+
+  ESP32 PIN_STEP_AZ   ────► STEP (TMC2209 AZ)
+  ESP32 PIN_DIR_AZ    ────► DIR  (TMC2209 AZ)
+
+  ESP32 PIN_STEP_ALT  ────► STEP (TMC2209 ALT)
+  ESP32 PIN_DIR_ALT   ────► DIR  (TMC2209 ALT)
+```
+
+> **Microstepping TMC2209 (pin MS1 / MS2 in modalità STEP/DIR standalone):**
+> Imposta `MS1 = HIGH`, `MS2 = HIGH` per **1/16 microstep** (valore predefinito in `ConfigStore`: `microsteps = 16`).
+> Verifica che la tensione logica `VIO` sia **3.3V** e che la massa `GND` tra alimentatore 5V ed ESP32 sia in comune.
+
+---
+
+## Compilazione & Flash (PlatformIO)
+
+```bash
+# Compilazione ESP32 DevKit V1
+pio run -d StarDrive -e esp32_devkit_v1
+
+# Compilazione ESP32-C3 Super Mini
+pio run -d StarDrive -e esp32c3_supermini
+
+# Upload su scheda collegata
+pio run -d StarDrive -e esp32_devkit_v1 -t upload
+pio run -d StarDrive -e esp32c3_supermini -t upload
+```
+
+---
+
+## Protocollo NDJSON (`115200` baud)
+
+Ogni messaggio è un oggetto JSON su una singola riga terminata da `\n`.
+
+### Comandi (`Pi -> ESP32`)
+- `{"id": 1, "cmd": "ping"}` → Risponde con `hello` (`fw`, `board`, `state`).
+- `{"id": 2, "cmd": "get_config"}` → Restituisce i parametri NVS e gli `steps_per_deg` calcolati.
+- `{"id": 3, "cmd": "config", "settle_ms": 300, ...}` → Aggiorna parzialmente i parametri in NVS.
+- `{"id": 4, "cmd": "move_rel", "d_az": -12.45, "d_alt": 4.12, "mode": "slew|nudge"}` → Spostamento relativo simultaneo (`nudge` usa velocità ridotta senza rampa lunga).
+- `{"id": 5, "cmd": "track", "enabled": true, "rate_az_arcsec": 11.2, "rate_alt_arcsec": -4.8}` → Inseguimento siderale continuo Alt/Az.
+- `{"id": 6, "cmd": "stop", "emergency": false}` → Decelerazione controllata o arresto immediato (`emergency: true`).
+- `{"id": 7, "cmd": "enable", "enabled": true|false}` → Abilita/disabilita i driver TMC2209 (`PIN_EN_COMMON`).
+
+### Eventi (`ESP32 -> Pi`)
+- `{"evt": "hello", "fw": "0.1.0", "board": "<BOARD_MODEL_NAME>", "state": "IDLE"}`
+- `{"evt": "ack", "id": 4, "ok": true}` (oppure `"ok": false, "err": "..."`)
+- `{"evt": "progress", "id": 4, "state": "MOVING", "rem_az": -3.10, "rem_alt": 0.45}` (emesso a **4 Hz**)
+- `{"evt": "arrived", "id": 4, "state": "IDLE", "settled_ms": 300}`
+
+---
+
+## Test CLI
+
+```bash
+# Test automatico su simulatore mock (nessun hardware richiesto)
+python StarDrive/tests/test_serial_protocol.py --mock
+
+# Test automatico su ESP32 reale via USB
+python StarDrive/tests/test_serial_protocol.py --port COM3 --baud 115200
+
+# Shell interattiva NDJSON
+python StarDrive/tests/test_serial_protocol.py --mock --interactive
+```
+
+---
+
+## Come Aggiungere una Nuova Scheda ESP32
+
+1. Crea `include/boards/board_<nome_scheda>.h` definendo `BOARD_MODEL_NAME`, `PIN_STEP_AZ`, `PIN_DIR_AZ`, `PIN_STEP_ALT`, `PIN_DIR_ALT`, `PIN_EN_COMMON`, `PIN_STATUS_LED` e `STATUS_LED_ACTIVE_LOW`.
+2. Registra la nuova macro `#elif defined(BOARD_PROFILE_<NOME>)` in `include/boards/board_registry.h`.
+3. Aggiungi l'environment `[env:<nome_scheda>]` in `platformio.ini` con `-DBOARD_PROFILE_<NOME>`.
+4. Compila con `pio run -d StarDrive -e <nome_scheda>` senza modificare alcun file in `src/`.
