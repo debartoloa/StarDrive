@@ -10,6 +10,7 @@ Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori s
 StarDrive/
 ├── docs/
 │   └── pinouts/                       # Immagini pinout board, TMC2209, basetta e NEMA 17 + README
+├── firmware/                          # Binari .bin precompilati e nominati per ogni scheda
 ├── include/
 │   ├── boards/
 │   │   ├── board_registry.h           # Selettore profilo hardware via macro -DBOARD_PROFILE_*
@@ -25,6 +26,8 @@ StarDrive/
 │   ├── protocol/                      # CommandProcessor NDJSON (ArduinoJson v7)
 │   ├── transport/                     # CommandTransport astratto, UsbSerialTransport, stub WifiTransport.h
 │   └── main.cpp                       # Setup sicuro (EN=HIGH al boot) e loop principale
+├── scripts/
+│   └── export_firmware.py             # Esportazione automatica post-build in firmware/stardrive_<env>.bin
 ├── tests/
 │   └── test_serial_protocol.py        # Test CLI (simulatore mock + porta seriale reale)
 ├── platformio.ini                     # Ambienti multi-board + partizioni Dual-OTA (min_spiffs.csv)
@@ -106,7 +109,12 @@ Environment PlatformIO: `[env:esp32s3_n16r8]` (`board = esp32-s3-devkitc-1`, `16
 
 ## Compilazione & Flash (PlatformIO)
 
+Ogni compilazione esporta automaticamente i binari aggiornati in [**`firmware/`**](./firmware/README.md) (`stardrive_<env>.bin`).
+
 ```bash
+# Compila ed esporta tutti e 3 i firmware in firmware/
+pio run -d StarDrive
+
 # Compilazione ESP32 DevKit V1
 pio run -d StarDrive -e esp32_devkit_v1
 
