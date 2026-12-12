@@ -214,8 +214,8 @@ bool ConfigStore::applyJsonPatch(JsonObjectConst patch, String& errOut) {
 
     if (!patch["max_speed_deg_s"].isNull()) {
         float v = patch["max_speed_deg_s"].as<float>();
-        if (v <= 0.0f || v > 60.0f) {
-            errOut = "max_speed_deg_s out of range (0..60]";
+        if (v <= 0.0f || v > 180.0f) {
+            errOut = "max_speed_deg_s out of range (0..180]";
             return false;
         }
         next.max_speed_deg_s = v;
@@ -223,8 +223,8 @@ bool ConfigStore::applyJsonPatch(JsonObjectConst patch, String& errOut) {
 
     if (!patch["accel_deg_s2"].isNull()) {
         float v = patch["accel_deg_s2"].as<float>();
-        if (v <= 0.0f || v > 120.0f) {
-            errOut = "accel_deg_s2 out of range (0..120]";
+        if (v <= 0.0f || v > 180.0f) {
+            errOut = "accel_deg_s2 out of range (0..180]";
             return false;
         }
         next.accel_deg_s2 = v;

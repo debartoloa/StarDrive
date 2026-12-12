@@ -13,6 +13,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added release packaging pipeline `scripts/build_releases.py` producing `firmware_builds/<env>/` bundles (`firmware.bin`, `firmware_merged.bin` via `esptool.py merge_bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, ESP Web Tools `manifest.json`, and `ota_version.json` with SHA-256).
 - Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
 
+### Changed
+- Raised `ConfigStore` limits to `max_speed_deg_s` up to `180.0 °/s` and `accel_deg_s2` up to `180.0 °/s²`.
+- Updated `tests/motor_bench_test.py` for clearly visible bench motion: `15.0 °/s` (PIANO), `90.0 °/s` (VELOCE), `±90°` interactive steps, `g` full-turn (`±360°`) test, and `--auto` sequence (`±45°` slow, `±90°` fast).
+
 ### Fixed
 - `SerialTransportClient` (`tests/test_serial_protocol.py`, shared by `tests/motor_bench_test.py`): wait `1.2s` after opening the serial port and call `reset_input_buffer()`; ignore empty lines and non-JSON boot/ROM log lines (printing them with `[BOOT/LOG]` prefix) instead of raising `JSONDecodeError`.
 - `esp32s3_n16r8` (`platformio.ini`): switched to native USB CDC (`-DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1`) and removed `qio_opi`/`qio`/`-DBOARD_HAS_PSRAM` flags to prevent bootloops; set `ser.dtr = True` in `SerialTransportClient` and accepted `hello` responses without `id` in `motor_bench_test.py`.

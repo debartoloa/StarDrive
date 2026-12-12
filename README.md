@@ -196,10 +196,10 @@ python StarDrive/tests/test_serial_protocol.py --mock --interactive
 > **Nota per `esp32s3_n16r8`:** Collega il cavo USB alla porta USB-C serigrafata **`USB`** (USB CDC nativo).
 
 ```bash
-# Menu interattivo da tastiera su hardware reale (1/2 AZ, 3/4 ALT, s velocità, t track, e enable, x/INVIO STOP)
+# Menu interattivo da tastiera su hardware reale (1/2 AZ ±90°, 3/4 ALT ±90°, g giro ±360°, s PIANO 15°/s ↔ VELOCE 90°/s, t track, e enable, x/INVIO STOP)
 python StarDrive/tests/motor_bench_test.py --port COMx --interactive
 
-# Sequenza automatica completa di collaudo (Nudge piano -> Slew veloce 5V -> Track 5s)
+# Sequenza automatica completa di collaudo (Piano 15°/s ±45° -> Veloce 90°/s ±90° -> Track 5s)
 python StarDrive/tests/motor_bench_test.py --port COMx --auto
 
 # Simulazione senza hardware collegato

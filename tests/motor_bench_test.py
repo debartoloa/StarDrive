@@ -58,7 +58,8 @@ class BenchController:
         self.drivers_enabled = False
         self.tracking_active = False
         self.original_max_speed: Optional[float] = None
-        self.current_speed_deg_s: float = 0.5
+        self.original_accel: Optional[float] = None
+        self.current_speed_deg_s: float = 15.0
         self.board_name: str = "unknown"
         self.fw_version: str = "unknown"
 
@@ -136,11 +137,13 @@ class BenchController:
         if ack.get("ok") and "config" in ack:
             cfg = ack["config"]
             self.original_max_speed = float(cfg.get("max_speed_deg_s", 2.0))
+            self.original_accel = float(cfg.get("accel_deg_s2", 1.2))
             self.current_speed_deg_s = self.original_max_speed
             print(
                 f"[CONFIG] steps/deg AZ={cfg.get('steps_per_deg_az', 0):.3f} | "
                 f"ALT={cfg.get('steps_per_deg_alt', 0):.3f} | "
                 f"max_speed={self.original_max_speed:.2f} °/s | "
+                f"accel={self.original_accel:.2f} °/s² | "
                 f"settle={cfg.get('settle_ms')} ms"
             )
 
@@ -159,8 +162,11 @@ class BenchController:
         print(f"[DRIVER] TMC2209 {'ABILITATI (EN=LOW)' if enabled else 'DISABILITATI (EN=HIGH, motori liberi)'}")
         return True
 
-    def set_max_speed(self, speed_deg_s: float) -> bool:
-        cmd_id = self.send_cmd({"cmd": "config", "max_speed_deg_s": speed_deg_s})
+    def set_motion_profile(self, speed_deg_s: float, accel_deg_s2: Optional[float] = None) -> bool:
+        payload: Dict[str, Any] = {"cmd": "config", "max_speed_deg_s": speed_deg_s}
+        if accel_deg_s2 is not None:
+            payload["accel_deg_s2"] = accel_deg_s2
+        cmd_id = self.send_cmd(payload)
         ack = self.wait_for_event(
             lambda e: e.get("evt") == "ack" and e.get("id") == cmd_id,
             timeout_s=3.0,
@@ -170,6 +176,13 @@ class BenchController:
             return False
         self.current_speed_deg_s = speed_deg_s
         return True
+
+    def restore_motion_profile(self) -> None:
+        if self.original_max_speed is not None:
+            try:
+                self.set_motion_profile(self.original_max_speed, self.original_accel)
+            except Exception:
+                pass
 
     def move_and_wait(
         self,
@@ -244,23 +257,23 @@ def run_auto_suite(bench: BenchController) -> None:
         assert bench.set_enable(False), "Impossibile disabilitare i driver"
         assert bench.set_enable(True), "Impossibile riabilitare i driver"
 
-        # Test 1 — Movimento Piano (Nudge)
-        print("\n--- TEST 1: Movimento Piano (Micro-correzione / Nudge, 0.5 °/s) ---")
-        bench.set_max_speed(0.5)
-        bench.move_and_wait(2.0, 2.0, mode="nudge", label="Avanti +2° AZ/ALT")
+        # Test 1 — Movimento Piano (15.0 °/s, ampia rotazione visibile)
+        print("\n--- TEST 1: Movimento Piano (15.0 °/s, +45° / -45°) ---")
+        bench.set_motion_profile(15.0, accel_deg_s2=180.0)
+        bench.move_and_wait(45.0, 45.0, mode="slew", label="Avanti +45° AZ/ALT")
         bench.pause(0.5)
-        bench.move_and_wait(-2.0, -2.0, mode="nudge", label="Ritorno -2° AZ/ALT")
+        bench.move_and_wait(-45.0, -45.0, mode="slew", label="Ritorno -45° AZ/ALT")
 
-        # Test 2 — Movimento Veloce (Slew 5V)
-        print("\n--- TEST 2: Movimento Veloce (Slew 5V, 2.0 °/s) ---")
-        bench.set_max_speed(2.0)
-        bench.move_and_wait(15.0, 0.0, mode="slew", label="AZ Avanti +15°")
+        # Test 2 — Movimento Veloce (90.0 °/s, un quarto di giro/s)
+        print("\n--- TEST 2: Movimento Veloce (90.0 °/s, +90° / -90°) ---")
+        bench.set_motion_profile(90.0, accel_deg_s2=180.0)
+        bench.move_and_wait(90.0, 0.0, mode="slew", label="AZ Avanti +90°")
         bench.pause(1.0)
-        bench.move_and_wait(-15.0, 0.0, mode="slew", label="AZ Indietro -15°")
+        bench.move_and_wait(-90.0, 0.0, mode="slew", label="AZ Indietro -90°")
         bench.pause(1.0)
-        bench.move_and_wait(0.0, 10.0, mode="slew", label="ALT Avanti +10°")
+        bench.move_and_wait(0.0, 90.0, mode="slew", label="ALT Avanti +90°")
         bench.pause(1.0)
-        bench.move_and_wait(0.0, -10.0, mode="slew", label="ALT Indietro -10°")
+        bench.move_and_wait(0.0, -90.0, mode="slew", label="ALT Indietro -90°")
 
         # Test 3 — Inseguimento Siderale (track)
         print("\n--- TEST 3: Inseguimento Siderale (track) per 5s ---")
@@ -274,28 +287,24 @@ def run_auto_suite(bench: BenchController) -> None:
                 time.sleep(1.0)
         bench.stop(emergency=False)
         bench.set_enable(False)
-
-        if bench.original_max_speed is not None:
-            bench.set_max_speed(bench.original_max_speed)
+        bench.restore_motion_profile()
 
         print("\n=== COLLAUDO AUTOMATICO COMPLETATO CON SUCCESSO ===")
     except KeyboardInterrupt:
         print("\n[INTERRUZIONE] Ctrl+C rilevato durante il collaudo!")
         bench.emergency_stop_and_disable()
-        if bench.original_max_speed is not None:
-            try:
-                bench.set_max_speed(bench.original_max_speed)
-            except Exception:
-                pass
+        bench.restore_motion_profile()
         sys.exit(130)
 
 
 def run_interactive_menu(bench: BenchController) -> None:
     bench.handshake()
-    speed_slow = 0.5
-    speed_fast = 2.5
+    speed_slow = 15.0
+    speed_fast = 90.0
+    step_deg = 90.0
     is_fast = False
-    bench.set_max_speed(speed_slow)
+    active_axis = "AZ"
+    bench.set_motion_profile(speed_slow, accel_deg_s2=180.0)
 
     def print_menu() -> None:
         spd_label = f"VELOCE ({speed_fast:.1f} °/s)" if is_fast else f"PIANO ({speed_slow:.1f} °/s)"
@@ -304,11 +313,12 @@ def run_interactive_menu(bench: BenchController) -> None:
         print(
             "\n------------------------------------------------------------\n"
             f" StarDrive Banco Test | {bench.board_name} FW v{bench.fw_version}\n"
-            f" Driver EN: {en_label} | Velocità: {spd_label} | Track: {tr_label}\n"
+            f" Driver EN: {en_label} | Velocità: {spd_label} | Asse: {active_axis} | Track: {tr_label}\n"
             "------------------------------------------------------------\n"
-            "  1 / 2     : Azimuth Avanti / Indietro (+5° / -5°)\n"
-            "  3 / 4     : Altitudine Avanti / Indietro (+5° / -5°)\n"
-            "  s         : Commuta velocità PIANO (0.5 °/s) <-> VELOCE (2.5 °/s)\n"
+            f"  1 / 2     : Azimuth Avanti / Indietro (+{step_deg:.0f}° / -{step_deg:.0f}°)\n"
+            f"  3 / 4     : Altitudine Avanti / Indietro (+{step_deg:.0f}° / -{step_deg:.0f}°)\n"
+            "  g         : Giro completo (+360° e ritorno -360°) sull'asse attivo\n"
+            "  s         : Commuta velocità PIANO (15.0 °/s) <-> VELOCE (90.0 °/s)\n"
             "  t         : Avvia / Ferma rotazione continua lenta (track)\n"
             "  e         : Abilita / Sblocca motori (EN)\n"
             "  x / INVIO : STOP immediato (emergency: true)\n"
@@ -325,25 +335,40 @@ def run_interactive_menu(bench: BenchController) -> None:
             if key in ("", "x"):
                 bench.stop(emergency=True)
             elif key == "1":
+                active_axis = "AZ"
                 if not bench.drivers_enabled:
                     bench.set_enable(True)
-                bench.move_and_wait(5.0, 0.0, mode="slew" if is_fast else "nudge", label="AZ +5°")
+                bench.move_and_wait(step_deg, 0.0, mode="slew", label=f"AZ +{step_deg:.0f}°")
             elif key == "2":
+                active_axis = "AZ"
                 if not bench.drivers_enabled:
                     bench.set_enable(True)
-                bench.move_and_wait(-5.0, 0.0, mode="slew" if is_fast else "nudge", label="AZ -5°")
+                bench.move_and_wait(-step_deg, 0.0, mode="slew", label=f"AZ -{step_deg:.0f}°")
             elif key == "3":
+                active_axis = "ALT"
                 if not bench.drivers_enabled:
                     bench.set_enable(True)
-                bench.move_and_wait(0.0, 5.0, mode="slew" if is_fast else "nudge", label="ALT +5°")
+                bench.move_and_wait(0.0, step_deg, mode="slew", label=f"ALT +{step_deg:.0f}°")
             elif key == "4":
+                active_axis = "ALT"
                 if not bench.drivers_enabled:
                     bench.set_enable(True)
-                bench.move_and_wait(0.0, -5.0, mode="slew" if is_fast else "nudge", label="ALT -5°")
+                bench.move_and_wait(0.0, -step_deg, mode="slew", label=f"ALT -{step_deg:.0f}°")
+            elif key == "g":
+                if not bench.drivers_enabled:
+                    bench.set_enable(True)
+                if active_axis == "AZ":
+                    bench.move_and_wait(360.0, 0.0, mode="slew", label="AZ Giro +360°", timeout_s=60.0)
+                    bench.pause(0.5)
+                    bench.move_and_wait(-360.0, 0.0, mode="slew", label="AZ Ritorno -360°", timeout_s=60.0)
+                else:
+                    bench.move_and_wait(0.0, 360.0, mode="slew", label="ALT Giro +360°", timeout_s=60.0)
+                    bench.pause(0.5)
+                    bench.move_and_wait(0.0, -360.0, mode="slew", label="ALT Ritorno -360°", timeout_s=60.0)
             elif key == "s":
                 is_fast = not is_fast
                 new_spd = speed_fast if is_fast else speed_slow
-                bench.set_max_speed(new_spd)
+                bench.set_motion_profile(new_spd, accel_deg_s2=180.0)
                 print(f"[VELOCITA] Impostata su {'VELOCE' if is_fast else 'PIANO'} ({new_spd:.1f} °/s)")
             elif key == "t":
                 if bench.tracking_active:
@@ -363,11 +388,7 @@ def run_interactive_menu(bench: BenchController) -> None:
         print("\n[INTERRUZIONE] Uscita dal menu interattivo...")
     finally:
         bench.emergency_stop_and_disable()
-        if bench.original_max_speed is not None:
-            try:
-                bench.set_max_speed(bench.original_max_speed)
-            except Exception:
-                pass
+        bench.restore_motion_profile()
 
 
 def main() -> int:
