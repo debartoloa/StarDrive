@@ -10,7 +10,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Added
 - Added `src/ota_updater.h` / `src/ota_updater.cpp` with safe HTTPS/HTTP OTA updates (`ota_check` and `ota_update` NDJSON commands), incremental SHA-256 verification, `ota_progress` events, and mandatory motor stop + `PIN_EN_COMMON = HIGH` before any download/flash write.
 - Added `BOARD_ENV_NAME` macro across all board profiles (`esp32_devkit_v1`, `esp32c3_supermini`, `esp32s3_n16r8`) and validation in `include/boards/board_registry.h`.
-- Added release packaging pipeline `scripts/build_releases.py` producing `firmware_builds/<env>/` bundles (`firmware.bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, ESP Web Tools `manifest.json`, and `ota_version.json` with SHA-256).
+- Added release packaging pipeline `scripts/build_releases.py` producing `firmware_builds/<env>/` bundles (`firmware.bin`, `firmware_merged.bin` via `esptool.py merge_bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, ESP Web Tools `manifest.json`, and `ota_version.json` with SHA-256).
 - Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
 
 ### Fixed

@@ -169,7 +169,12 @@ python StarDrive/scripts/build_releases.py
 python StarDrive/scripts/build_releases.py --skip-build
 ```
 
-Ogni cartella `firmware_builds/<env>/` contiene `firmware.bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `manifest.json` (compatibile **ESP Web Tools / ESP32 Web Flasher**) e `ota_version.json` con hash `sha256` verificato.
+Ogni cartella `firmware_builds/<env>/` contiene:
+- **`firmware_merged.bin`** — immagine binaria unificata generata con `esptool.py merge_bin`, pronta per il **flash completo da zero con flasher a file singolo** (include bootloader, tabella partizioni OTA, `boot_app0` e firmware):
+  - `esp32_devkit_v1` (ESP32 classico): scrivere all'offset **`0x1000`**.
+  - `esp32c3_supermini` (ESP32-C3) ed `esp32s3_n16r8` (ESP32-S3): scrivere all'offset **`0x0`**.
+- **`firmware.bin`** — solo l'applicativo principale, da usare per gli **aggiornamenti OTA** oppure con **flasher multi-file** insieme a `bootloader.bin`, `partitions.bin`, `boot_app0.bin` e `manifest.json` (compatibile **ESP Web Tools / ESP32 Web Flasher**).
+- **`ota_version.json`** — metadati OTA con `version`, `board`, `firmware_url` e hash `sha256` verificato.
 
 ---
 
