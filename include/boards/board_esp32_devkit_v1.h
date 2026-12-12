@@ -4,6 +4,7 @@
 // PlatformIO env: [env:esp32_devkit_v1]
 
 #define BOARD_MODEL_NAME "ESP32-DevKit-V1"
+#define BOARD_ENV_NAME   "esp32_devkit_v1"
 
 // Azimuth (AZ) axis
 #define PIN_STEP_AZ 25

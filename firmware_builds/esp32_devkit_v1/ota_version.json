@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "board": "esp32_devkit_v1",
+  "firmware_url": "https://raw.githubusercontent.com/debartoloa/StarDrive/main/firmware_builds/esp32_devkit_v1/firmware.bin",
+  "sha256": "4f787cdcc643eac4e0407dc04c5f309a1f5e0ef107ea66099f7852ea4c2e2d3a"
+}

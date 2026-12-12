@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "board": "esp32c3_supermini",
+  "firmware_url": "https://raw.githubusercontent.com/debartoloa/StarDrive/main/firmware_builds/esp32c3_supermini/firmware.bin",
+  "sha256": "70905726dc1eaacc339185ba77963d0360a88dbc2527ff4c6f5c9527190a056b"
+}

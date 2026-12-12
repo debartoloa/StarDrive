@@ -1,4 +1,4 @@
-# StarDrive (`v0.1.0`)
+# StarDrive (`v0.2.0`)
 
 Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori stepper NEMA 17 (200 step/giro)** tramite **2 driver TMC2209** su basette di espansione STEP/DIR (alimentazione motori 5V), collegato via USB seriale NDJSON (`115200` baud) a **StarFinder** (Raspberry Pi).
 
@@ -11,6 +11,7 @@ StarDrive/
 ├── docs/
 │   └── pinouts/                       # Immagini pinout board, TMC2209, basetta e NEMA 17 + README
 ├── firmware/                          # Binari .bin precompilati e nominati per ogni scheda
+├── firmware_builds/                   # Bundle completi ESP32 Web Flasher + OTA (manifest.json, ota_version.json, bootloader, partitions, boot_app0, firmware)
 ├── include/
 │   ├── boards/
 │   │   ├── board_registry.h           # Selettore profilo hardware via macro -DBOARD_PROFILE_*
@@ -27,8 +28,10 @@ StarDrive/
 │   ├── transport/                     # CommandTransport astratto, UsbSerialTransport, stub WifiTransport.h
 │   └── main.cpp                       # Setup sicuro (EN=HIGH al boot) e loop principale
 ├── scripts/
+│   ├── build_releases.py              # Pipeline build & packaging per ESP32 Web Flasher + OTA (firmware_builds/)
 │   └── export_firmware.py             # Esportazione automatica post-build in firmware/stardrive_<env>.bin
 ├── tests/
+│   ├── motor_bench_test.py            # Collaudo hardware motori sul banco (--auto / --interactive / --mock)
 │   └── test_serial_protocol.py        # Test CLI (simulatore mock + porta seriale reale)
 ├── platformio.ini                     # Ambienti multi-board + partizioni Dual-OTA (min_spiffs.csv)
 ├── CHANGELOG.md
@@ -144,12 +147,29 @@ Ogni messaggio è un oggetto JSON su una singola riga terminata da `\n`.
 - `{"id": 5, "cmd": "track", "enabled": true, "rate_az_arcsec": 11.2, "rate_alt_arcsec": -4.8}` → Inseguimento siderale continuo Alt/Az.
 - `{"id": 6, "cmd": "stop", "emergency": false}` → Decelerazione controllata o arresto immediato (`emergency: true`).
 - `{"id": 7, "cmd": "enable", "enabled": true|false}` → Abilita/disabilita i driver TMC2209 (`PIN_EN_COMMON`).
+- `{"id": 8, "cmd": "ota_check"}` → Verifica su GitHub (`ota_version.json`) se è disponibile un aggiornamento OTA per la scheda attiva (richiede Wi-Fi connesso).
+- `{"id": 9, "cmd": "ota_update", "url": "...", "sha256": "..."}` → Arresta i motori, disabilita `PIN_EN_COMMON`, scarica e verifica lo SHA-256 del nuovo `firmware.bin`, invia eventi `{"evt": "ota_progress", "pct": N}` e riavvia solo dopo `Update.end(true)`.
 
 ### Eventi (`ESP32 -> Pi`)
-- `{"evt": "hello", "fw": "0.1.0", "board": "<BOARD_MODEL_NAME>", "state": "IDLE"}`
+- `{"evt": "hello", "fw": "0.2.0", "board": "<BOARD_MODEL_NAME>", "state": "IDLE"}`
 - `{"evt": "ack", "id": 4, "ok": true}` (oppure `"ok": false, "err": "..."`)
 - `{"evt": "progress", "id": 4, "state": "MOVING", "rem_az": -3.10, "rem_alt": 0.45}` (emesso a **4 Hz**)
 - `{"evt": "arrived", "id": 4, "state": "IDLE", "settled_ms": 300}`
+- `{"evt": "ota_progress", "pct": 45}`
+
+---
+
+## Pipeline ESP32 Web Flasher & OTA (`firmware_builds/`)
+
+```bash
+# Compila tutti e 3 i target e genera i bundle completi in firmware_builds/<env>/
+python StarDrive/scripts/build_releases.py
+
+# Solo ripacchettizzazione dagli artefatti già compilati
+python StarDrive/scripts/build_releases.py --skip-build
+```
+
+Ogni cartella `firmware_builds/<env>/` contiene `firmware.bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, `manifest.json` (compatibile **ESP Web Tools / ESP32 Web Flasher**) e `ota_version.json` con hash `sha256` verificato.
 
 ---
 
@@ -164,6 +184,21 @@ python StarDrive/tests/test_serial_protocol.py --port COM3 --baud 115200
 
 # Shell interattiva NDJSON
 python StarDrive/tests/test_serial_protocol.py --mock --interactive
+```
+
+### Collaudo Hardware Motori sul Banco (`motor_bench_test.py`)
+
+> **Nota per `esp32s3_n16r8`:** Collega il cavo USB alla porta USB-C serigrafata **`UART`** sulla scheda (non alla porta `USB` OTG).
+
+```bash
+# Menu interattivo da tastiera su hardware reale (1/2 AZ, 3/4 ALT, s velocità, t track, e enable, x/INVIO STOP)
+python StarDrive/tests/motor_bench_test.py --port COMx --interactive
+
+# Sequenza automatica completa di collaudo (Nudge piano -> Slew veloce 5V -> Track 5s)
+python StarDrive/tests/motor_bench_test.py --port COMx --auto
+
+# Simulazione senza hardware collegato
+python StarDrive/tests/motor_bench_test.py --mock --auto
 ```
 
 ---

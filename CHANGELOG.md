@@ -5,12 +5,21 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## [0.2.0] - 2026-12-12
+
+### Added
+- Added `src/ota_updater.h` / `src/ota_updater.cpp` with safe HTTPS/HTTP OTA updates (`ota_check` and `ota_update` NDJSON commands), incremental SHA-256 verification, `ota_progress` events, and mandatory motor stop + `PIN_EN_COMMON = HIGH` before any download/flash write.
+- Added `BOARD_ENV_NAME` macro across all board profiles (`esp32_devkit_v1`, `esp32c3_supermini`, `esp32s3_n16r8`) and validation in `include/boards/board_registry.h`.
+- Added release packaging pipeline `scripts/build_releases.py` producing `firmware_builds/<env>/` bundles (`firmware.bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, ESP Web Tools `manifest.json`, and `ota_version.json` with SHA-256).
+- Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added
 - Added `esp32s3_n16r8` hardware profile (`include/boards/board_esp32s3_n16r8.h`, `BOARD_MODEL_NAME = "ESP32-S3-N16R8"`) for ESP32-S3-DevKitC-1 N16R8 (16MB Flash / 8MB Octal PSRAM) in `platformio.ini`, `board_registry.h`, `tests/test_serial_protocol.py`, and `README.md`.
 - Added `docs/pinouts/` with renamed PNG pinout diagrams for all supported ESP32 boards, TMC2209 V2.0 driver, STEP/DIR expansion board, and NEMA 17 motor, plus `docs/pinouts/README.md`.
 - Added automatic post-build firmware export (`scripts/export_firmware.py`) into `firmware/` with distinct board-named binaries (`stardrive_<env>.bin`) and `firmware/README.md`.
+- Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
 
 ## [0.1.0] - 2026-12-11
 

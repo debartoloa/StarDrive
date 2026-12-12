@@ -1,0 +1,6 @@
+{
+  "version": "0.2.0",
+  "board": "esp32s3_n16r8",
+  "firmware_url": "https://raw.githubusercontent.com/debartoloa/StarDrive/main/firmware_builds/esp32s3_n16r8/firmware.bin",
+  "sha256": "3e9d5075bb3a0956de0311b6bc0b39c3e1eb65a87eb7f027b9a57f76f933849d"
+}

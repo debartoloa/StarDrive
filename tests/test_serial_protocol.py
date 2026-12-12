@@ -59,7 +59,7 @@ class MockStarDrive:
     """In-memory simulator of StarDrive v0.1.0 firmware."""
 
     def __init__(self, board_name: str = "ESP32-DevKit-V1") -> None:
-        self.fw = "0.1.1"
+        self.fw = "0.2.0"
         self.board = board_name
         self.state = "IDLE"
         self.drivers_enabled = False
@@ -233,7 +233,7 @@ def run_test_suite(client: Any) -> None:
     client.send_line(json.dumps({"id": 1, "cmd": "ping"}))
     evts = drain_until(client, lambda e: e.get("evt") == "hello" and e.get("id") == 1)
     hello = evts[-1]
-    assert hello["fw"] == "0.1.1", f"Unexpected fw: {hello}"
+    assert hello["fw"] == "0.2.0", f"Unexpected fw: {hello}"
     assert hello["board"] in ("ESP32-DevKit-V1", "ESP32-C3-SuperMini", "ESP32-S3-N16R8"), f"Unexpected board: {hello}"
     print(f"  OK: board={hello['board']} fw={hello['fw']} state={hello['state']}")
 

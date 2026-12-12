@@ -10,6 +10,7 @@
 // - GPIO43, GPIO44 (UART0 TX/RX)
 
 #define BOARD_MODEL_NAME "ESP32-S3-N16R8"
+#define BOARD_ENV_NAME   "esp32s3_n16r8"
 
 // Azimuth (AZ) axis
 #define PIN_STEP_AZ 4

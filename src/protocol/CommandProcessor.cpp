@@ -1,5 +1,6 @@
 #include "CommandProcessor.h"
 #include "boards/board_registry.h"
+#include "ota_updater.h"
 #include "version.h"
 
 CommandProcessor::CommandProcessor(ConfigStore& config,
@@ -156,6 +157,31 @@ void CommandProcessor::processLine(const String& line, CommandTransport& transpo
             return;
         }
         sendAckOk(transport, id);
+        return;
+    }
+
+    if (strcmp(cmd, "ota_check") == 0) {
+        JsonDocument resp;
+        String errOut;
+        if (!OtaUpdater::checkForUpdate(resp, errOut)) {
+            sendAckErr(transport, id, errOut.c_str());
+            return;
+        }
+        resp["evt"] = "ack";
+        resp["id"] = id;
+        resp["ok"] = true;
+        transport.sendJson(resp);
+        return;
+    }
+
+    if (strcmp(cmd, "ota_update") == 0) {
+        const String url = doc["url"] | "";
+        const String sha256 = doc["sha256"] | "";
+        String errOut;
+        // On success, performUpdate emits ota_progress + ack and restarts the ESP32.
+        if (!OtaUpdater::performUpdate(url, sha256, motion_, transport, id, errOut)) {
+            sendAckErr(transport, id, errOut.c_str());
+        }
         return;
     }
 

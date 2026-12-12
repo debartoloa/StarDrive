@@ -14,6 +14,9 @@
 #ifndef BOARD_MODEL_NAME
     #error "Board profile must define BOARD_MODEL_NAME"
 #endif
+#ifndef BOARD_ENV_NAME
+    #error "Board profile must define BOARD_ENV_NAME"
+#endif
 #if !defined(PIN_STEP_AZ) || !defined(PIN_DIR_AZ)
     #error "Board profile must define PIN_STEP_AZ and PIN_DIR_AZ"
 #endif

@@ -4,6 +4,7 @@
 // PlatformIO env: [env:esp32c3_supermini]
 
 #define BOARD_MODEL_NAME "ESP32-C3-SuperMini"
+#define BOARD_ENV_NAME   "esp32c3_supermini"
 
 // Azimuth (AZ) axis
 #define PIN_STEP_AZ 4
