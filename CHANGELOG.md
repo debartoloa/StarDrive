@@ -15,6 +15,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - `SerialTransportClient` (`tests/test_serial_protocol.py`, shared by `tests/motor_bench_test.py`): wait `1.2s` after opening the serial port and call `reset_input_buffer()`; ignore empty lines and non-JSON boot/ROM log lines (printing them with `[BOOT/LOG]` prefix) instead of raising `JSONDecodeError`.
+- `esp32s3_n16r8` (`platformio.ini`): switched to native USB CDC (`-DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1`) and removed `qio_opi`/`qio`/`-DBOARD_HAS_PSRAM` flags to prevent bootloops; set `ser.dtr = True` in `SerialTransportClient` and accepted `hello` responses without `id` in `motor_bench_test.py`.
 
 ## [0.1.1] - 2026-12-11
 

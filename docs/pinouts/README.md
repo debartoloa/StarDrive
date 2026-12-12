@@ -47,7 +47,7 @@ Questa cartella raccoglie i diagrammi di pinout delle schede ESP32 supportate da
 - **ALT:** `STEP = GPIO 6`, `DIR = GPIO 7`
 - **Enable comune:** `GPIO 15`
 - **Status LED:** `GPIO 38` (`RGB_LED`)
-- **USB:** Usa la porta **UART** (non la porta `USB` OTG) per il collegamento seriale NDJSON a `115200` baud e il flash diretto.
+- **USB:** Usa la porta USB-C nativa **`USB`** (`ARDUINO_USB_MODE=1`, `ARDUINO_USB_CDC_ON_BOOT=1`) per il collegamento seriale NDJSON a `115200` baud e il flash.
 - **Note GPIO:** `GPIO 35/36/37` sono riservati alla PSRAM Octal interna della variante N16R8 e non devono essere utilizzati.
 
 ---

@@ -72,7 +72,7 @@ Environment PlatformIO: `[env:esp32c3_supermini]` (`board = esp32-c3-devkitm-1`)
 ### 3. `esp32s3_n16r8` — ESP32-S3-DevKitC-1 N16R8 (Dual USB-C)
 Environment PlatformIO: `[env:esp32s3_n16r8]` (`board = esp32-s3-devkitc-1`, `16MB Flash / 8MB OPI PSRAM`)
 
-> **Nota porte USB-C:** Questa scheda ha due connettori USB-C: **UART** (bridge seriale) e **USB** (OTG nativo). L'environment `esp32s3_n16r8` usa la porta **UART** per il collegamento NDJSON a `115200` baud e per il flash diretto senza ri-enumerazione CDC.
+> **Nota porte USB-C:** Questa scheda ha due connettori USB-C: **UART** (bridge seriale) e **USB** (OTG/CDC nativo). L'environment `esp32s3_n16r8` è configurato con USB CDC nativo (`-DARDUINO_USB_MODE=1 -DARDUINO_USB_CDC_ON_BOOT=1`): collega il cavo alla porta USB-C serigrafata **`USB`**.
 
 | Segnale | GPIO | Funzione |
 | :--- | :---: | :--- |
@@ -193,7 +193,7 @@ python StarDrive/tests/test_serial_protocol.py --mock --interactive
 
 ### Collaudo Hardware Motori sul Banco (`motor_bench_test.py`)
 
-> **Nota per `esp32s3_n16r8`:** Collega il cavo USB alla porta USB-C serigrafata **`UART`** sulla scheda (non alla porta `USB` OTG).
+> **Nota per `esp32s3_n16r8`:** Collega il cavo USB alla porta USB-C serigrafata **`USB`** (USB CDC nativo).
 
 ```bash
 # Menu interattivo da tastiera su hardware reale (1/2 AZ, 3/4 ALT, s velocità, t track, e enable, x/INVIO STOP)

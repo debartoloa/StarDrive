@@ -120,7 +120,7 @@ class BenchController:
 
         cmd_id = self.send_cmd({"cmd": "ping"})
         evts = self.wait_for_event(
-            lambda e: e.get("evt") == "hello" and e.get("id") == cmd_id,
+            lambda e: e.get("evt") == "hello" and (e.get("id") == cmd_id or "id" not in e),
             timeout_s=3.0,
         )
         hello = evts[-1]

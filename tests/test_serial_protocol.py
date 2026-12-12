@@ -191,6 +191,7 @@ class SerialTransportClient:
         import serial  # type: ignore
 
         self.ser = serial.Serial(port, baudrate=baud, timeout=0.1)
+        self.ser.dtr = True
         time.sleep(1.2)  # Allow ESP32 ROM boot / USB-CDC reset to settle
         self.ser.reset_input_buffer()
 
