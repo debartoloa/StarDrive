@@ -13,6 +13,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added release packaging pipeline `scripts/build_releases.py` producing `firmware_builds/<env>/` bundles (`firmware.bin`, `bootloader.bin`, `partitions.bin`, `boot_app0.bin`, ESP Web Tools `manifest.json`, and `ota_version.json` with SHA-256).
 - Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
 
+### Fixed
+- `SerialTransportClient` (`tests/test_serial_protocol.py`, shared by `tests/motor_bench_test.py`): wait `1.2s` after opening the serial port and call `reset_input_buffer()`; ignore empty lines and non-JSON boot/ROM log lines (printing them with `[BOOT/LOG]` prefix) instead of raising `JSONDecodeError`.
+
 ## [0.1.1] - 2026-12-11
 
 ### Added
@@ -20,6 +23,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Added `docs/pinouts/` with renamed PNG pinout diagrams for all supported ESP32 boards, TMC2209 V2.0 driver, STEP/DIR expansion board, and NEMA 17 motor, plus `docs/pinouts/README.md`.
 - Added automatic post-build firmware export (`scripts/export_firmware.py`) into `firmware/` with distinct board-named binaries (`stardrive_<env>.bin`) and `firmware/README.md`.
 - Added hardware motor bench test CLI (`tests/motor_bench_test.py`) supporting `--auto`, `--interactive`, `--port` auto-detection, and `--mock` simulation.
+
+### Fixed
+- `SerialTransportClient` (`tests/test_serial_protocol.py`, shared by `tests/motor_bench_test.py`): wait `1.2s` after opening the serial port and call `reset_input_buffer()`; ignore empty lines and non-JSON boot/ROM log lines (printing them with `[BOOT/LOG]` prefix) instead of raising `JSONDecodeError`.
 
 ## [0.1.0] - 2026-12-11
 

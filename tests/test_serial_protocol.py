@@ -191,7 +191,8 @@ class SerialTransportClient:
         import serial  # type: ignore
 
         self.ser = serial.Serial(port, baudrate=baud, timeout=0.1)
-        time.sleep(1.5)  # Allow ESP32 / USB-CDC boot hello
+        time.sleep(1.2)  # Allow ESP32 ROM boot / USB-CDC reset to settle
+        self.ser.reset_input_buffer()
 
     def send_line(self, line: str) -> None:
         self.ser.write((line.strip() + "\n").encode("utf-8"))
@@ -206,7 +207,14 @@ class SerialTransportClient:
             text = raw.decode("utf-8", errors="replace").strip()
             if not text:
                 continue
-            return json.loads(text)
+            if not text.startswith("{"):
+                print(f"[BOOT/LOG] {text}")
+                continue
+            try:
+                return json.loads(text)
+            except json.JSONDecodeError:
+                print(f"[BOOT/LOG] {text}")
+                continue
         return None
 
     def close(self) -> None:
