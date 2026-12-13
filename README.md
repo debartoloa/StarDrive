@@ -1,5 +1,9 @@
 # StarDrive (`v0.2.0`)
 
+<p align="center">
+  <img src="./docs/assets/stardrive_logo.jpg" alt="StarDrive Logo" width="220">
+</p>
+
 Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori stepper NEMA 17 (200 step/giro)** tramite **2 driver TMC2209** su basette di espansione STEP/DIR (alimentazione motori 5V), collegato via USB seriale NDJSON (`115200` baud) a **StarFinder** (Raspberry Pi).
 
 ---
@@ -9,6 +13,7 @@ Firmware ESP32 in PlatformIO (C++ / Arduino framework) per pilotare **2 motori s
 ```text
 StarDrive/
 ├── docs/
+│   ├── assets/                        # Logo e asset grafici di progetto (stardrive_logo.jpg)
 │   └── pinouts/                       # Immagini pinout board, TMC2209, basetta e NEMA 17 + README
 ├── firmware/                          # Binari .bin precompilati e nominati per ogni scheda
 ├── firmware_builds/                   # Bundle completi ESP32 Web Flasher + OTA (manifest.json, ota_version.json, bootloader, partitions, boot_app0, firmware)
